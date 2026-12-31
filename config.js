@@ -5,7 +5,7 @@
 window.AVAI_CONFIG = {
   // Replace with the school's deployed Apps Script Web App URL:
   // Example: "https://script.google.com/macros/s/AKfycb.../exec"
-  API_URL: "https://script.google.com/macros/s/AKfycbxy2HjdxfqttSjKr8KS92-SkY2LKT8UDLuO3aIsSI2Kl8EKdzNQP8MMe8ru2tg_aqq3gw/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbzTddixp9S5zMcaC3biw-c2_vA85mE4Dg9iWPxRs_waOOmvTv5guYVFZfoZJcQXQWeCjg/exec",
 
   // Branding fallback shown before backend responds
   DEFAULT_SCHOOL_NAME: "AVAI",
