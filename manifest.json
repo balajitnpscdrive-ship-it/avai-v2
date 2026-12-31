@@ -1,0 +1,20 @@
+{
+  "id": "avai-platform",
+  "name": "AVAI — House Management & Student Development",
+  "short_name": "AVAI",
+  "description": "Beyond Points. Beyond Competitions. Every Student Matters.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071226",
+  "theme_color": "#071226",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

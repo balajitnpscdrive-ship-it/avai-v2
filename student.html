@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071226">
+  <title>AVAI — Student Portal</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .profile-hero {
+      background: linear-gradient(140deg, var(--navy) 0%, var(--blue) 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 24px 20px;
+      border: 1.5px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .score-orb {
+      min-width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: rgba(255,255,255,0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .score-orb .num { font-size: 2rem; font-weight: 800; color: var(--gold-light); line-height: 1; }
+    .score-orb .lbl { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; margin-top: 4px; }
+    .dim-row { margin-bottom: 12px; }
+    .dim-head { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+    .award-item {
+      border: 1px solid rgba(212,175,55,0.45);
+      background: #FEF9E7;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .log-row { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; }
+    .log-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <img id="nav-logo" class="brand-mark" src="./icon.svg" alt="Logo">
+        <div>
+          <div class="brand-title" id="nav-school">AVAI</div>
+          <div class="brand-sub">Student Portal</div>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <button id="logout-btn" class="btn btn-outline-light btn-sm" style="display:none;" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-narrow">
+    <!-- Login View -->
+    <section id="login-view" class="card" style="max-width:420px; margin:28px auto;">
+      <div class="card-title">Student Sign In</div>
+      <div class="field">
+        <label for="stu-id">Student ID</label>
+        <input id="stu-id" type="text" placeholder="e.g. STU-1001" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="stu-pin">Personal PIN</label>
+        <input id="stu-pin" type="password" inputmode="numeric" placeholder="Enter your PIN" onkeydown="if(event.key==='Enter')login()">
+      </div>
+      <button id="login-btn" class="btn btn-primary btn-block" onclick="login()">View My Journey</button>
+      <p id="login-error" style="color:var(--danger); font-size:0.85rem; margin-top:10px; display:none;"></p>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-top:12px;">
+        Don't have a PIN yet? Ask your class teacher or school administrator.
+      </p>
+    </section>
+
+    <!-- Student Dashboard -->
+    <section id="dash-view" style="display:none;">
+      <div class="profile-hero">
+        <div>
+          <div id="stu-house-pill" class="pill pill-gold" style="margin-bottom:8px;">HOUSE</div>
+          <h1 id="stu-name" style="font-family:'Playfair Display',serif; font-size:1.8rem; line-height:1.2;">Student</h1>
+          <div id="stu-meta" style="font-size:0.85rem; color:rgba(248,250,252,0.75); margin-top:4px;">—</div>
+        </div>
+        <div class="score-orb">
+          <div class="num" id="stu-total">0</div>
+          <div class="lbl">Points</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('progress', this)">My Progress</button>
+        <button class="tab-btn" onclick="openTab('achievements', this)">My Achievements</button>
+        <button class="tab-btn" onclick="openTab('recognition', this)">My Recognition</button>
+        <button class="tab-btn" onclick="openTab('house', this)">My House</button>
+      </div>
+
+      <!-- Tab: My Progress -->
+      <div id="tab-progress" class="tab-pane active">
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="stat">
+            <div class="stat-label">Recognitions Received</div>
+            <div class="stat-value" id="stat-rec-count">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">House Total Points</div>
+            <div class="stat-value" id="stat-house-total">0</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">6-Dimension Development Profile</div>
+          <div id="dim-bars"></div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="card-title" style="justify-content:center;">My Recognition Card</div>
+          <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">Download a shareable card celebrating your contributions this academic year.</p>
+          <button class="btn btn-primary" onclick="downloadCard()">Download Recognition Card (PNG)</button>
+        </div>
+      </div>
+
+      <!-- Tab: My Achievements -->
+      <div id="tab-achievements" class="tab-pane">
+        <div class="card">
+          <div class="card-title">Contribution History</div>
+          <div id="log-list" style="font-size:0.9rem; color:var(--text-muted);">No contributions recorded yet.</div>
+        </div>
+      </div>
+
+      <!-- Tab: My Recognition -->
+      <div id="tab-recognition" class="tab-pane">
+        <div class="card">
+          <div class="card-title">Awards &amp; Special Recognition</div>
+          <div id="awards-list" style="font-size:0.9rem; color:var(--text-muted);">No awards recorded yet. Every contribution counts!</div>
+        </div>
+      </div>
+
+      <!-- Tab: My House -->
+      <div id="tab-house" class="tab-pane">
+        <div class="card">
+          <div class="card-title">House Identity &amp; Contribution</div>
+          <div id="house-summary"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./config.js?v=3"></script>
+  <script src="./api.js?v=3"></script>
+  <script>
+    AVAI.registerSW();
+
+    let currentData = null;
+    let schoolInfo = { name: 'AVAI School', tagline: 'Beyond Points. Beyond Competitions. Every Student Matters.' };
+
+    function openTab(name, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function login() {
+      const studentId = document.getElementById('stu-id').value.trim();
+      const pin = document.getElementById('stu-pin').value.trim();
+      const errEl = document.getElementById('login-error');
+      errEl.style.display = 'none';
+      if (!studentId || !pin) {
+        errEl.textContent = 'Enter both Student ID and PIN.';
+        errEl.style.display = 'block';
+        return;
+      }
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      const res = await AVAI.call('studentLogin', { studentId, pin });
+      btn.disabled = false; btn.textContent = 'View My Journey';
+      if (!res || !res.success) {
+        errEl.textContent = (res && res.error) || 'Invalid Student ID or PIN.';
+        errEl.style.display = 'block';
+        return;
+      }
+      AVAI.saveSession(res.token, res.user);
+      await loadProfile();
+    }
+
+    function logout() {
+      AVAI.call('logout');
+      AVAI.clearSession();
+      currentData = null;
+      document.getElementById('dash-view').style.display = 'none';
+      document.getElementById('login-view').style.display = 'block';
+      document.getElementById('logout-btn').style.display = 'none';
+    }
+
+    async function loadProfile() {
+      const res = await AVAI.call('getStudentProfile');
+      if (!res || !res.success) {
+        AVAI.clearSession();
+        return;
+      }
+      currentData = res;
+      document.getElementById('login-view').style.display = 'none';
+      document.getElementById('dash-view').style.display = 'block';
+      document.getElementById('logout-btn').style.display = 'inline-flex';
+
+      const p = res.profile;
+      document.getElementById('stu-name').textContent = p.name;
+      document.getElementById('stu-meta').textContent =
+        'ID: ' + p.studentId + ' · ' + p.department + (p.section ? ' (' + p.section + ')' : '') +
+        (res.academicYear ? ' · ' + res.academicYear : '');
+      document.getElementById('stu-house-pill').textContent = (p.house && p.house.name ? p.house.name : 'House').toUpperCase();
+      document.getElementById('stu-total').textContent = res.totalPoints;
+      document.getElementById('stat-rec-count').textContent = res.recognitionCount || 0;
+      document.getElementById('stat-house-total').textContent = res.houseTotal || 0;
+
+      // 6-Dimension Development Bars
+      const dims = res.dimensionBreakdown || {};
+      const dimKeys = Object.keys(dims);
+      const dimWrap = document.getElementById('dim-bars');
+      if (!dimKeys.length) {
+        dimWrap.innerHTML = '<p style="color:var(--text-muted); font-size:0.88rem;">Your contributions across Academics, Sports, Arts, Leadership, Service &amp; Growth will appear here.</p>';
+      } else {
+        const max = Math.max(1, ...dimKeys.map(k => Math.max(0, dims[k])));
+        dimWrap.innerHTML = dimKeys.sort().map(k => {
+          const v = dims[k];
+          const pct = Math.max(4, Math.min(100, Math.round((Math.max(0, v) / max) * 100)));
+          return '<div class="dim-row">' +
+            '<div class="dim-head"><span>' + AVAI.esc(k) + '</span><span>' + (v > 0 ? '+' : '') + v + ' pts</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Contribution History
+      const logBox = document.getElementById('log-list');
+      if (!res.logs || !res.logs.length) {
+        logBox.textContent = 'No contributions recorded yet.';
+      } else {
+        logBox.innerHTML = res.logs.map(l =>
+          '<div class="log-row">' +
+            '<div><strong style="color:var(--navy);">' + AVAI.esc(l.category) + '</strong>' +
+            '<div style="font-size:0.78rem; color:var(--text-muted);">' + AVAI.esc(l.dimension) + ' · ' + AVAI.esc(AVAI.formatDateTime(l.date)) + '</div>' +
+            '<div style="font-size:0.78rem; color:var(--text-muted);">Recorded by: ' + AVAI.esc(l.recordedBy) + '</div>' +
+            (l.remarks ? '<div style="font-size:0.82rem; font-style:italic; margin-top:4px; color:var(--text);">"' + AVAI.esc(l.remarks) + '"</div>' : '') +
+            '</div>' +
+            '<div style="font-size:1.2rem; font-weight:800; color:' + (l.points >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (l.points > 0 ? '+' : '') + l.points + '</div>' +
+          '</div>'
+        ).join('');
+      }
+
+      // Awards & Recognition
+      const awBox = document.getElementById('awards-list');
+      if (!res.awards || !res.awards.length) {
+        awBox.textContent = 'No special awards yet. Keep contributing across all dimensions!';
+      } else {
+        awBox.innerHTML = res.awards.map(a =>
+          '<div class="award-item">' +
+            '<div style="font-size:0.7rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold-dark);">' + AVAI.esc(a.criteriaType) + ' · ' + AVAI.esc(AVAI.formatDate(a.date)) + '</div>' +
+            '<div style="font-size:1.1rem; font-weight:800; color:var(--navy); margin:4px 0;">' + AVAI.esc(a.title) + '</div>' +
+            (a.message ? '<div style="font-size:0.88rem; color:var(--text);">' + AVAI.esc(a.message) + '</div>' : '') +
+          '</div>'
+        ).join('');
+      }
+
+      // House Summary
+      const h = p.house || { name: 'House', color: '#1B3B6F' };
+      const share = res.houseTotal > 0 ? Math.max(0, Math.round((Math.max(0, res.totalPoints) / res.houseTotal) * 100)) : 0;
+      document.getElementById('house-summary').innerHTML =
+        '<div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">' +
+          '<div style="width:52px; height:52px; border-radius:12px; background:' + AVAI.esc(h.color) + '; flex-shrink:0;"></div>' +
+          '<div><div style="font-size:1.25rem; font-weight:800; color:var(--navy);">' + AVAI.esc(h.name) + '</div>' +
+          '<div style="font-size:0.85rem; color:var(--text-muted);">Total House Points: <strong>' + (res.houseTotal || 0) + '</strong></div></div>' +
+        '</div>' +
+        '<div class="dim-head"><span>Your share of House points</span><span>' + share + '%</span></div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + share + '%; background:' + AVAI.esc(h.color) + ';"></div></div>';
+    }
+
+    function downloadCard() {
+      if (!currentData) return;
+      const p = currentData.profile;
+      const W = 900, H = 560;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#040B18');
+      grad.addColorStop(0.6, '#071226');
+      grad.addColorStop(1, '#122B55');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#D4AF37';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(22, 22, W - 44, H - 44);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(34, 34, W - 68, H - 68);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#F3D37A';
+      ctx.font = 'bold 20px Arial, sans-serif';
+      ctx.fillText(schoolInfo.name.toUpperCase(), W / 2, 92);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 42px Georgia, serif';
+      ctx.fillText('STUDENT RECOGNITION CARD', W / 2, 152);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '18px Arial, sans-serif';
+      ctx.fillText('Awarded to', W / 2, 220);
+
+      ctx.fillStyle = '#F3D37A';
+      ctx.font = 'bold 38px Arial, sans-serif';
+      ctx.fillText(p.name.toUpperCase(), W / 2, 272);
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '20px Arial, sans-serif';
+      ctx.fillText((p.department + '  ·  ' + (p.house ? p.house.name : '')).trim(), W / 2, 314);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 56px Arial, sans-serif';
+      ctx.fillText(String(currentData.totalPoints) + ' PTS', W / 2, 396);
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '18px Arial, sans-serif';
+      ctx.fillText(String(currentData.recognitionCount || 0) + ' Recognised Contributions  ·  ' + (currentData.academicYear || ''), W / 2, 438);
+
+      ctx.fillStyle = '#D4AF37';
+      ctx.font = 'bold 14px Arial, sans-serif';
+      ctx.fillText('BEYOND POINTS. BEYOND COMPETITIONS. EVERY STUDENT MATTERS.', W / 2, 496);
+
+      c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.download = 'AVAI_Card_' + p.studentId.replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        AVAI.toast('Recognition Card downloaded!', 'success');
+      }, 'image/png');
+    }
+
+    (async function init() {
+      const pub = await AVAI.loadPublicBootstrap();
+      if (pub && pub.school) {
+        schoolInfo = pub.school;
+        if (pub.school.name) document.getElementById('nav-school').textContent = pub.school.name;
+        if (pub.school.logoUrl) document.getElementById('nav-logo').src = pub.school.logoUrl;
+      }
+      if (AVAI.getToken() && AVAI.getUser() && AVAI.getUser().role === 'Student') {
+        await loadProfile();
+      }
+    })();
+  </script>
+</body>
+</html>

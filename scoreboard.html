@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071226">
+  <title>AVAI — Live House Scoreboard</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    body { overflow-x: hidden; }
+    .tv-wrap { min-height: 100vh; display: flex; flex-direction: column; padding: 20px 28px; }
+    .tv-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(212,175,55,0.45); padding-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+    .tv-brand { display: flex; align-items: center; gap: 14px; }
+    .tv-logo { width: 56px; height: 56px; border-radius: 14px; background: #FFFFFF; border: 2px solid var(--gold); object-fit: contain; }
+    .tv-school { font-family: 'Playfair Display', serif; font-size: clamp(1.3rem, 2.5vw, 2.1rem); color: #FFFFFF; line-height: 1.1; }
+    .tv-sub { font-size: 0.78rem; color: var(--gold-light); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
+    .tv-controls { display: flex; align-items: center; gap: 10px; }
+    .demo-banner { background: #B45309; color: #FFFFFF; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; padding: 5px 12px; border-radius: 999px; text-transform: uppercase; display: none; }
+    .tv-stage { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-top: 22px; align-items: stretch; }
+    @media (max-width: 960px) { .tv-stage { grid-template-columns: 1fr; } }
+    .tv-panel {
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(212,175,55,0.35);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+    .tv-panel-title { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-light); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+    .stand-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(7,18,38,0.65);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-left: 6px solid var(--gold);
+      margin-bottom: 14px;
+    }
+    .stand-rank { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 800; color: var(--gold-light); width: 46px; text-align: center; }
+    .stand-info { flex: 1; }
+    .stand-name { font-size: 1.35rem; font-weight: 800; color: #FFFFFF; }
+    .stand-pts { font-size: 2.1rem; font-weight: 800; color: var(--gold-light); }
+    .tv-bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+    .tv-bar-fill { height: 100%; border-radius: 999px; transition: width 0.8s ease; }
+    .hl-item { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; gap: 10px; }
+    .hl-item:last-child { border-bottom: none; }
+    .tv-foot { margin-top: 18px; text-align: center; font-size: 0.78rem; color: rgba(248,250,252,0.55); letter-spacing: 0.08em; }
+  </style>
+</head>
+<body class="theme-navy">
+  <div class="tv-wrap">
+    <header class="tv-head">
+      <div class="tv-brand">
+        <img id="tv-logo" class="tv-logo" src="./icon.svg" alt="Logo">
+        <div>
+          <div class="tv-school" id="tv-school">AVAI Live House Scoreboard</div>
+          <div class="tv-sub" id="tv-sub">Beyond Points. Beyond Competitions. Every Student Matters.</div>
+        </div>
+      </div>
+      <div class="tv-controls">
+        <span id="demo-badge" class="demo-banner">Demo Data Preview</span>
+        <button class="btn btn-outline-light btn-sm" onclick="toggleMode()">Switch Weekly / Annual</button>
+        <button class="btn btn-primary btn-sm" onclick="toggleFullscreen()">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="tv-stage">
+      <section class="tv-panel">
+        <div class="tv-panel-title">
+          <span id="standings-title">Annual House Standings</span>
+          <span id="updated-at" style="font-size:0.72rem; opacity:0.7;">—</span>
+        </div>
+        <div id="standings-list">Loading...</div>
+      </section>
+
+      <div style="display:flex; flex-direction:column; gap:22px;">
+        <section class="tv-panel">
+          <div class="tv-panel-title"><span>Recent Recognition Highlights</span></div>
+          <div id="highlights-list" style="color:rgba(248,250,252,0.72); font-size:0.95rem;">Waiting for updates...</div>
+        </section>
+
+        <section class="tv-panel">
+          <div class="tv-panel-title"><span>6-Dimension Development</span></div>
+          <div id="dim-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="tv-foot" id="tv-foot">AVAI · Digital House Management &amp; Student Development Platform</footer>
+  </div>
+
+  <script src="./config.js?v=3"></script>
+  <script src="./api.js?v=3"></script>
+  <script>
+    AVAI.registerSW();
+
+    let viewMode = 'annual';
+    let lastPayload = null;
+    let isDemo = false;
+
+    const DEMO_DATA = {
+      schoolName: 'Sample School (Demo Preview)',
+      academicYear: 'DEMO',
+      updatedAt: new Date().toISOString(),
+      annualStandings: [
+        { id: 'H-LIONS', name: 'Lions (Sample)', color: '#D4AF37', points: 420 },
+        { id: 'H-FALCONS', name: 'Falcons (Sample)', color: '#38BDF8', points: 395 },
+        { id: 'H-PANTHERS', name: 'Panthers (Sample)', color: '#34D399', points: 370 },
+        { id: 'H-TITANS', name: 'Titans (Sample)', color: '#F472B6', points: 345 }
+      ],
+      weeklyStandings: [
+        { id: 'H-FALCONS', name: 'Falcons (Sample)', color: '#38BDF8', points: 85 },
+        { id: 'H-LIONS', name: 'Lions (Sample)', color: '#D4AF37', points: 70 },
+        { id: 'H-TITANS', name: 'Titans (Sample)', color: '#F472B6', points: 65 },
+        { id: 'H-PANTHERS', name: 'Panthers (Sample)', color: '#34D399', points: 50 }
+      ],
+      dimensionTotals: {
+        'Academic Excellence': 380,
+        'Sports & Physical Achievement': 340,
+        'Arts & Creative Talent': 260,
+        'Leadership & Responsibility': 210,
+        'Teamwork & Community Service': 190,
+        'Personal Growth & Improvement': 150
+      },
+      recentHighlights: [
+        { studentName: 'Demo Student A', department: 'Grade 8', category: 'Helping Hand', points: 10 },
+        { studentName: 'Demo Student B', department: 'Grade 9', category: 'Science Quiz', points: 20 },
+        { studentName: 'Demo Student C', department: 'Grade 7', category: 'Art Showcase', points: 15 }
+      ]
+    };
+
+    function toggleMode() {
+      viewMode = viewMode === 'annual' ? 'weekly' : 'annual';
+      render();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function render() {
+      if (!lastPayload) return;
+      document.getElementById('tv-school').textContent = lastPayload.schoolName || 'AVAI Live Scoreboard';
+      document.getElementById('demo-badge').style.display = isDemo ? 'inline-block' : 'none';
+      document.getElementById('standings-title').textContent = viewMode === 'annual' ? 'Annual House Standings' : 'Weekly House Standings';
+      document.getElementById('updated-at').textContent = 'Updated ' + AVAI.formatDateTime(lastPayload.updatedAt);
+
+      const list = (viewMode === 'annual' ? lastPayload.annualStandings : lastPayload.weeklyStandings) || [];
+      const max = Math.max(1, ...list.map(h => Math.max(0, h.points)));
+      document.getElementById('standings-list').innerHTML = list.length ? list.map((h, i) =>
+        '<div class="stand-card" style="border-left-color:' + AVAI.esc(h.color) + ';">' +
+          '<div class="stand-rank">' + (i + 1) + '</div>' +
+          '<div class="stand-info">' +
+            '<div class="stand-name">' + AVAI.esc(h.name) + '</div>' +
+            '<div class="tv-bar"><div class="tv-bar-fill" style="width:' + Math.max(4, Math.round((Math.max(0, h.points) / max) * 100)) + '%;background:' + AVAI.esc(h.color) + ';"></div></div>' +
+          '</div>' +
+          '<div class="stand-pts">' + h.points + '</div>' +
+        '</div>'
+      ).join('') : '<p style="opacity:0.7;">No houses configured yet.</p>';
+
+      const hl = lastPayload.recentHighlights || [];
+      document.getElementById('highlights-list').innerHTML = hl.length ? hl.map(r =>
+        '<div class="hl-item">' +
+          '<div><strong>' + AVAI.esc(r.studentName) + '</strong><div style="font-size:0.8rem;opacity:0.7;">' + AVAI.esc(r.department) + ' · ' + AVAI.esc(r.category) + '</div></div>' +
+          '<div style="color:var(--gold-light);font-weight:800;">+' + r.points + '</div>' +
+        '</div>'
+      ).join('') : '<p style="opacity:0.7;">No highlights recorded yet.</p>';
+
+      const dims = lastPayload.dimensionTotals || {};
+      const keys = Object.keys(dims);
+      const maxD = Math.max(1, ...keys.map(k => dims[k]));
+      document.getElementById('dim-list').innerHTML = keys.map(k =>
+        '<div style="margin-bottom:10px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;margin-bottom:3px;"><span>' + AVAI.esc(k) + '</span><span>' + dims[k] + '</span></div>' +
+          '<div class="tv-bar"><div class="tv-bar-fill" style="width:' + Math.max(3, Math.round((dims[k] / maxD) * 100)) + '%;background:linear-gradient(90deg,#38BDF8,#D4AF37);"></div></div>' +
+        '</div>'
+      ).join('');
+    }
+
+    async function poll() {
+      if (!AVAI.isConfigured()) {
+        isDemo = true;
+        lastPayload = DEMO_DATA;
+        render();
+        return;
+      }
+      const res = await AVAI.call('getScoreboard');
+      if (res && res.success) {
+        isDemo = false;
+        lastPayload = res;
+        render();
+      }
+    }
+
+    poll();
+    const pollMs = (window.AVAI_CONFIG && window.AVAI_CONFIG.SCOREBOARD_POLL_MS) || 30000;
+    setInterval(poll, pollMs);
+    setInterval(toggleMode, 15000);
+  </script>
+</body>
+</html>

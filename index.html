@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071226">
+  <title>AVAI — House Management &amp; Student Development</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .hero { text-align: center; padding: 48px 16px 32px; max-width: 780px; margin: 0 auto; }
+    .hero-logo { width: 84px; height: 84px; border-radius: 20px; border: 2px solid var(--gold); background: #FFFFFF; object-fit: contain; box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-bottom: 18px; }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.1rem); color: #FFFFFF; letter-spacing: 0.03em; line-height: 1.15; }
+    .hero h1 span { color: var(--gold-light); }
+    .hero p { margin-top: 12px; color: rgba(248,250,252,0.78); font-size: 1rem; letter-spacing: 0.04em; }
+    .portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 880px; margin: 18px auto 0; }
+    @media (max-width: 640px) { .portal-grid { grid-template-columns: 1fr; } }
+    .portal-card {
+      background: rgba(255,255,255,0.97);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 24px;
+      border: 1.5px solid rgba(212,175,55,0.45);
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .portal-card:hover { transform: translateY(-3px); border-color: var(--gold); box-shadow: 0 22px 48px rgba(0,0,0,0.38); }
+    .portal-icon { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); color: var(--gold-light); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800; }
+    .portal-card h2 { font-size: 1.2rem; font-weight: 800; color: var(--navy); }
+    .portal-card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.45; }
+    .portal-go { margin-top: auto; padding-top: 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+    .install-wrap { text-align: center; margin-top: 28px; }
+    .status-line { text-align: center; margin-top: 26px; font-size: 0.78rem; color: rgba(248,250,252,0.55); letter-spacing: 0.05em; }
+  </style>
+</head>
+<body class="theme-navy">
+  <div class="container">
+    <section class="hero">
+      <img id="school-logo" class="hero-logo" src="./icon.svg" alt="School Logo">
+      <h1 id="school-name">AVAI <span>(அவை)</span></h1>
+      <p id="school-tagline">Beyond Points. Beyond Competitions. Every Student Matters.</p>
+    </section>
+
+    <div id="config-warning" class="notice" style="max-width:880px; margin:0 auto 18px; display:none;">
+      <strong>Setup Required:</strong> Backend <code>API_URL</code> is not set yet. Update <code>frontend/config.js</code> with this school's deployed Google Apps Script Web App URL. The Live Scoreboard supports a clearly labelled Demo Preview in the meantime.
+    </div>
+
+    <div class="portal-grid">
+      <a class="portal-card" href="./teacher.html">
+        <div class="portal-icon">QR</div>
+        <h2>Teacher Application</h2>
+        <p>Fast QR-based student identification, 6-dimension contribution recording, team events, undo &amp; offline queue.</p>
+        <span class="portal-go">Open Teacher App &rarr;</span>
+      </a>
+
+      <a class="portal-card" href="./student.html">
+        <div class="portal-icon">ST</div>
+        <h2>Student Portal</h2>
+        <p>Personal achievements, 6-dimension growth profile, house standings, custom awards &amp; downloadable Recognition Card.</p>
+        <span class="portal-go">Open Student Portal &rarr;</span>
+      </a>
+
+      <a class="portal-card" href="./admin.html">
+        <div class="portal-icon">AD</div>
+        <h2>School Management</h2>
+        <p>Configure school branding, houses, categories, bulk student import, bulk QR sheets, reports, certificates &amp; reversals.</p>
+        <span class="portal-go">Open Admin Console &rarr;</span>
+      </a>
+
+      <a class="portal-card" href="./scoreboard.html">
+        <div class="portal-icon">TV</div>
+        <h2>Live House Scoreboard</h2>
+        <p>Large-screen display designed for TVs and projectors with house standings, dimension progress &amp; recognition highlights.</p>
+        <span class="portal-go">Launch Scoreboard &rarr;</span>
+      </a>
+    </div>
+
+    <div class="install-wrap">
+      <button id="install-btn" class="btn btn-primary" style="display:none;">Install AVAI App</button>
+    </div>
+
+    <p class="status-line" id="status-line">Checking configuration...</p>
+  </div>
+
+  <script src="./config.js?v=3"></script>
+  <script src="./api.js?v=3"></script>
+  <script>
+    AVAI.registerSW();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('install-btn').style.display = 'inline-flex';
+    });
+
+    document.getElementById('install-btn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('install-btn').style.display = 'none';
+    });
+
+    (async function init() {
+      const status = document.getElementById('status-line');
+      if (!AVAI.isConfigured()) {
+        document.getElementById('config-warning').style.display = 'block';
+        status.textContent = 'Ready for configuration · PWA enabled';
+      }
+      const data = await AVAI.loadPublicBootstrap();
+      if (data && data.school) {
+        if (data.school.name) {
+          document.getElementById('school-name').textContent = data.school.name;
+          document.title = data.school.name + ' — AVAI';
+        }
+        if (data.school.tagline) {
+          document.getElementById('school-tagline').textContent = data.school.tagline;
+        }
+        if (data.school.logoUrl) {
+          document.getElementById('school-logo').src = data.school.logoUrl;
+        }
+        if (!data.unconfigured) {
+          status.textContent = (data.school.academicYear ? 'Academic Year ' + data.school.academicYear + ' · ' : '') + 'Connected';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
