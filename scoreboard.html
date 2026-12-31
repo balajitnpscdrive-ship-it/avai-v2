@@ -3,94 +3,186 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071226">
+  <meta name="theme-color" content="#04070F">
   <title>AVAI — Live House Scoreboard</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
-    body { overflow-x: hidden; }
-    .tv-wrap { min-height: 100vh; display: flex; flex-direction: column; padding: 20px 28px; }
-    .tv-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(212,175,55,0.45); padding-bottom: 14px; gap: 12px; flex-wrap: wrap; }
-    .tv-brand { display: flex; align-items: center; gap: 14px; }
-    .tv-logo { width: 56px; height: 56px; border-radius: 14px; background: #FFFFFF; border: 2px solid var(--gold); object-fit: contain; }
-    .tv-school { font-family: 'Playfair Display', serif; font-size: clamp(1.3rem, 2.5vw, 2.1rem); color: #FFFFFF; line-height: 1.1; }
-    .tv-sub { font-size: 0.78rem; color: var(--gold-light); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
-    .tv-controls { display: flex; align-items: center; gap: 10px; }
-    .demo-banner { background: #B45309; color: #FFFFFF; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; padding: 5px 12px; border-radius: 999px; text-transform: uppercase; display: none; }
-    .tv-stage { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-top: 22px; align-items: stretch; }
-    @media (max-width: 960px) { .tv-stage { grid-template-columns: 1fr; } }
-    .tv-panel {
-      background: rgba(255,255,255,0.06);
-      border: 1.5px solid rgba(212,175,55,0.35);
-      border-radius: 20px;
-      padding: 24px;
-      backdrop-filter: blur(10px);
+    :root { --gold: #D4AF37; --gold-hi: #FBE69A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100vh; overflow: hidden; color: #fff;
+      font-family: 'Outfit', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -15%, rgba(212,175,55,0.24), transparent 62%),
+        radial-gradient(ellipse 55% 45% at 15% 88%, rgba(29,78,216,0.22), transparent 60%),
+        #04070F;
     }
-    .tv-panel-title { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-light); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
-    .stand-card {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 18px;
-      border-radius: 14px;
-      background: rgba(7,18,38,0.65);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-left: 6px solid var(--gold);
-      margin-bottom: 14px;
+    #bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.34; z-index: 0; display: none; }
+    #embers { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+    .ember {
+      position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--gold-hi); box-shadow: 0 0 12px 3px rgba(212,175,55,0.8);
+      animation: floatUp linear infinite; opacity: 0;
     }
-    .stand-rank { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 800; color: var(--gold-light); width: 46px; text-align: center; }
-    .stand-info { flex: 1; }
-    .stand-name { font-size: 1.35rem; font-weight: 800; color: #FFFFFF; }
-    .stand-pts { font-size: 2.1rem; font-weight: 800; color: var(--gold-light); }
-    .tv-bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; margin-top: 8px; overflow: hidden; }
-    .tv-bar-fill { height: 100%; border-radius: 999px; transition: width 0.8s ease; }
-    .hl-item { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; gap: 10px; }
-    .hl-item:last-child { border-bottom: none; }
-    .tv-foot { margin-top: 18px; text-align: center; font-size: 0.78rem; color: rgba(248,250,252,0.55); letter-spacing: 0.08em; }
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      15% { opacity: 0.85; }
+      85% { opacity: 0.7; }
+      100% { transform: translateY(-108vh) translateX(var(--dx)); opacity: 0; }
+    }
+
+    .stage { position: relative; z-index: 10; height: 100vh; padding: 14px 24px; display: flex; flex-direction: column; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 58px; height: 58px; border-radius: 50%; border: 2.5px solid var(--gold); background: #fff; object-fit: cover; box-shadow: 0 0 22px rgba(212,175,55,0.35); }
+    .school { font-family: 'Cinzel', serif; font-size: clamp(1.2rem, 2.5vw, 2.1rem); font-weight: 900; letter-spacing: 0.04em; text-shadow: 0 3px 16px rgba(0,0,0,0.9); }
+    .sub { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-hi); }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2);
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #EF4444; box-shadow: 0 0 10px #EF4444; animation: blink 1.4s infinite; }
+    .dot.demo { background: #F59E0B; box-shadow: 0 0 10px #F59E0B; }
+    @keyframes blink { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+    .btn {
+      background: rgba(7,18,38,0.75); border: 1px solid rgba(212,175,55,0.45); color: #fff;
+      padding: 6px 12px; border-radius: 999px; font-family: inherit; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    }
+    .btn.gold { background: linear-gradient(135deg, #B89124, #FBE69A); color: #071226; border-color: #FBE69A; }
+
+    /* Hanging Shield Banners (Inspired by Original Winning TV.html) */
+    .slide-title {
+      text-align: center; font-family: 'Cinzel', serif; font-size: clamp(1.4rem, 2.6vw, 2.3rem);
+      font-weight: 900; letter-spacing: 0.14em; color: #fff; margin: 6px 0 4px;
+      text-shadow: 0 0 28px rgba(212,175,55,0.7), 0 4px 14px #000;
+    }
+    .banners-row {
+      flex: 1; display: flex; justify-content: center; align-items: flex-start;
+      gap: 20px; width: 100%; padding: 0 10px; overflow: hidden;
+    }
+    .bw {
+      position: relative; flex: 1; max-width: 235px;
+      display: flex; flex-direction: column; align-items: center;
+      transform-origin: top center;
+      animation: dropIn 0.9s cubic-bezier(0.175,0.885,0.32,1.2) both, sway 5.5s ease-in-out infinite alternate 1s;
+    }
+    .bw.rank-1 { max-width: 260px; }
+    .bw.rank-2 { max-width: 225px; }
+    .bw.rank-3 { max-width: 208px; }
+    .bw.rank-4 { max-width: 194px; }
+    @keyframes dropIn { from { transform: translateY(-60px) scaleY(0.2); opacity: 0; } to { transform: translateY(0) scaleY(1); opacity: 1; } }
+    @keyframes sway { 0% { transform: rotate(-1.6deg); } 100% { transform: rotate(1.6deg); } }
+
+    .crown { font-size: 2.6rem; margin-bottom: -10px; z-index: 5; filter: drop-shadow(0 0 14px rgba(251,230,154,0.9)); animation: bob 2s ease-in-out infinite alternate; }
+    @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+    .chains { display: flex; gap: 18px; }
+    .chain { width: 7px; height: 42px; border-radius: 3px; background: repeating-linear-gradient(to bottom, #9A720F 0, #FBE69A 4px, #D4AF37 7px, #6B4D06 10px, transparent 10px, transparent 13px); }
+    .bw.rank-1 .chain { height: 18px; }
+    .bw.rank-2 .chain { height: 42px; }
+    .bw.rank-3 .chain { height: 64px; }
+    .bw.rank-4 .chain { height: 84px; }
+
+    .rod {
+      width: calc(100% + 14px); height: 14px; border-radius: 999px; z-index: 3;
+      background: linear-gradient(180deg, #FBE69A, #D4AF37, #7A590A);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.85);
+    }
+    .shield {
+      position: relative; width: 100%; min-height: 290px; overflow: hidden;
+      clip-path: polygon(7% 0%, 93% 0%, 100% 6%, 100% 76%, 50% 100%, 0% 76%, 0% 6%);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 18px 12px 46px;
+      box-shadow: inset 0 0 50px rgba(0,0,0,0.55);
+    }
+    .bw.rank-1 .shield { min-height: 350px; }
+    .bw.rank-2 .shield { min-height: 300px; }
+    .bw.rank-3 .shield { min-height: 270px; }
+    .bw.rank-4 .shield { min-height: 245px; }
+    /* Silk sheen & glare sweep */
+    .shield::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(96deg, rgba(0,0,0,0.55) 0%, rgba(255,255,255,0.12) 26%, rgba(0,0,0,0.22) 52%, rgba(255,255,255,0.12) 76%, rgba(0,0,0,0.6) 100%);
+    }
+    .shield::after {
+      content: ''; position: absolute; inset: 6px; pointer-events: none;
+      border: 2px solid rgba(251,230,154,0.68);
+      clip-path: polygon(7% 0%, 93% 0%, 100% 6%, 100% 76%, 50% 100%, 0% 76%, 0% 6%);
+    }
+    .b-rank { font-family: 'Cinzel', serif; font-size: 2.8rem; font-weight: 900; line-height: 1; z-index: 2; text-shadow: 0 4px 12px rgba(0,0,0,0.85); color: #fff; }
+    .bw.rank-1 .b-rank { font-size: 3.8rem; color: var(--gold-hi); }
+    .b-name { font-family: 'Cinzel', serif; font-size: 1.15rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; z-index: 2; margin-top: 4px; text-shadow: 0 2px 8px #000; }
+    .b-crest {
+      width: 66px; height: 66px; border-radius: 50%; margin: 12px 0 8px; z-index: 2;
+      background: rgba(4,7,15,0.68); border: 3px solid var(--gold-hi);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cinzel', serif; font-size: 1.8rem; font-weight: 900; color: var(--gold-hi);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.8); overflow: hidden;
+    }
+    .b-crest img { width: 100%; height: 100%; object-fit: cover; }
+    .bw.rank-1 .b-crest { width: 82px; height: 82px; font-size: 2.2rem; }
+    .b-pts { font-size: 2.1rem; font-weight: 800; color: var(--gold-hi); z-index: 2; line-height: 1; text-shadow: 0 3px 10px rgba(0,0,0,0.9); }
+    .bw.rank-1 .b-pts { font-size: 2.7rem; }
+    .b-lbl { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.8; z-index: 2; }
+
+    /* Footer ticker */
+    .ticker {
+      flex-shrink: 0; margin-top: 6px;
+      background: rgba(0,0,0,0.7); border: 1px solid rgba(212,175,55,0.55);
+      border-radius: 999px; padding: 8px 20px; text-align: center;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; color: var(--gold-hi);
+    }
+
+    /* Live Popup */
+    #popup {
+      position: fixed; left: 50%; top: 50%; z-index: 100; pointer-events: none;
+      width: min(90vw, 500px); padding: 34px 28px; text-align: center; border-radius: 28px;
+      background: radial-gradient(ellipse at top, #211805, #050508 85%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 90px rgba(212,175,55,0.4), 0 30px 90px rgba(0,0,0,0.95);
+      transform: translate(-50%, -42%) scale(0.75); opacity: 0;
+      transition: all 0.45s cubic-bezier(0.175,0.885,0.32,1.25);
+    }
+    #popup.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .p-pts { font-size: 4.5rem; font-weight: 800; color: var(--gold-hi); line-height: 1; text-shadow: 0 0 30px rgba(212,175,55,0.7); margin: 10px 0; }
   </style>
 </head>
-<body class="theme-navy">
-  <div class="tv-wrap">
-    <header class="tv-head">
-      <div class="tv-brand">
-        <img id="tv-logo" class="tv-logo" src="./icon.svg" alt="Logo">
+<body>
+  <video id="bg-video" autoplay muted loop playsinline></video>
+  <div id="embers"></div>
+
+  <div class="stage">
+    <header class="head">
+      <div class="brand">
+        <img id="tv-logo" src="./icon.svg" alt="Logo">
         <div>
-          <div class="tv-school" id="tv-school">AVAI Live House Scoreboard</div>
-          <div class="tv-sub" id="tv-sub">Beyond Points. Beyond Competitions. Every Student Matters.</div>
+          <div class="school" id="tv-school">AVAI LIVE ARENA</div>
+          <div class="sub">Beyond Points. Beyond Competitions. Every Student Matters.</div>
         </div>
       </div>
-      <div class="tv-controls">
-        <span id="demo-badge" class="demo-banner">Demo Data Preview</span>
-        <button class="btn btn-outline-light btn-sm" onclick="toggleMode()">Switch Weekly / Annual</button>
-        <button class="btn btn-primary btn-sm" onclick="toggleFullscreen()">Fullscreen</button>
+      <div class="controls">
+        <span class="live-badge"><span class="dot demo" id="live-dot"></span><span id="live-txt">Demo Preview</span></span>
+        <button class="btn" onclick="toggleMode()">Weekly / Annual</button>
+        <button class="btn gold" onclick="toggleFullscreen()">Fullscreen</button>
       </div>
     </header>
 
-    <main class="tv-stage">
-      <section class="tv-panel">
-        <div class="tv-panel-title">
-          <span id="standings-title">Annual House Standings</span>
-          <span id="updated-at" style="font-size:0.72rem; opacity:0.7;">—</span>
-        </div>
-        <div id="standings-list">Loading...</div>
-      </section>
+    <h2 class="slide-title" id="slide-title">🏆 ANNUAL CHAMPIONSHIP STANDINGS</h2>
+    <div class="banners-row" id="banners-row"></div>
+    <div class="ticker" id="ticker">Connecting to AVAI Live Server...</div>
+  </div>
 
-      <div style="display:flex; flex-direction:column; gap:22px;">
-        <section class="tv-panel">
-          <div class="tv-panel-title"><span>Recent Recognition Highlights</span></div>
-          <div id="highlights-list" style="color:rgba(248,250,252,0.72); font-size:0.95rem;">Waiting for updates...</div>
-        </section>
-
-        <section class="tv-panel">
-          <div class="tv-panel-title"><span>6-Dimension Development</span></div>
-          <div id="dim-list"></div>
-        </section>
-      </div>
-    </main>
-
-    <footer class="tv-foot" id="tv-foot">AVAI · Digital House Management &amp; Student Development Platform</footer>
+  <div id="popup">
+    <div style="font-size:0.8rem;font-weight:800;letter-spacing:0.24em;color:var(--gold-hi);">🎉 CONGRATULATIONS 🎉</div>
+    <div id="pop-name" style="font-family:'Cinzel',serif;font-size:2.2rem;font-weight:900;margin-top:8px;">STUDENT</div>
+    <div id="pop-cat" style="font-size:0.95rem;color:rgba(255,255,255,0.8);margin-top:4px;">Category</div>
+    <div class="p-pts" id="pop-pts">+10</div>
+    <div id="pop-house" style="display:inline-block;padding:8px 24px;border-radius:999px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;">HOUSE</div>
   </div>
 
   <script src="./config.js?v=3"></script>
@@ -98,109 +190,123 @@
   <script>
     AVAI.registerSW();
 
-    let viewMode = 'annual';
-    let lastPayload = null;
-    let isDemo = false;
-
-    const DEMO_DATA = {
-      schoolName: 'Sample School (Demo Preview)',
-      academicYear: 'DEMO',
-      updatedAt: new Date().toISOString(),
-      annualStandings: [
-        { id: 'H-LIONS', name: 'Lions (Sample)', color: '#D4AF37', points: 420 },
-        { id: 'H-FALCONS', name: 'Falcons (Sample)', color: '#38BDF8', points: 395 },
-        { id: 'H-PANTHERS', name: 'Panthers (Sample)', color: '#34D399', points: 370 },
-        { id: 'H-TITANS', name: 'Titans (Sample)', color: '#F472B6', points: 345 }
-      ],
-      weeklyStandings: [
-        { id: 'H-FALCONS', name: 'Falcons (Sample)', color: '#38BDF8', points: 85 },
-        { id: 'H-LIONS', name: 'Lions (Sample)', color: '#D4AF37', points: 70 },
-        { id: 'H-TITANS', name: 'Titans (Sample)', color: '#F472B6', points: 65 },
-        { id: 'H-PANTHERS', name: 'Panthers (Sample)', color: '#34D399', points: 50 }
-      ],
-      dimensionTotals: {
-        'Academic Excellence': 380,
-        'Sports & Physical Achievement': 340,
-        'Arts & Creative Talent': 260,
-        'Leadership & Responsibility': 210,
-        'Teamwork & Community Service': 190,
-        'Personal Growth & Improvement': 150
-      },
-      recentHighlights: [
-        { studentName: 'Demo Student A', department: 'Grade 8', category: 'Helping Hand', points: 10 },
-        { studentName: 'Demo Student B', department: 'Grade 9', category: 'Science Quiz', points: 20 },
-        { studentName: 'Demo Student C', department: 'Grade 7', category: 'Art Showcase', points: 15 }
-      ]
-    };
-
-    function toggleMode() {
-      viewMode = viewMode === 'annual' ? 'weekly' : 'annual';
-      render();
+    // Embers
+    const emb = document.getElementById('embers');
+    for (let i = 0; i < 24; i++) {
+      const d = document.createElement('div'); d.className = 'ember';
+      d.style.cssText = 'left:' + Math.random() * 100 + '%;--dx:' + ((Math.random() - 0.5) * 90) + 'px;animation-duration:' + (5 + Math.random() * 7) + 's;animation-delay:-' + Math.random() * 10 + 's;';
+      emb.appendChild(d);
     }
 
+    let mode = 'annual';
+    let lastPayload = null;
+    let lastHighlightId = '';
+
+    const DEMO = {
+      schoolName: 'Sample School (Demo Preview)',
+      updatedAt: new Date().toISOString(),
+      annualStandings: [
+        { id: 'H-1', name: 'Lions', color: '#B91C1C', points: 1420 },
+        { id: 'H-2', name: 'Falcons', color: '#1D4ED8', points: 1315 },
+        { id: 'H-3', name: 'Panthers', color: '#047857', points: 1240 },
+        { id: 'H-4', name: 'Titans', color: '#B45309', points: 1185 }
+      ],
+      weeklyStandings: [
+        { id: 'H-2', name: 'Falcons', color: '#1D4ED8', points: 185 },
+        { id: 'H-1', name: 'Lions', color: '#B91C1C', points: 160 },
+        { id: 'H-4', name: 'Titans', color: '#B45309', points: 140 },
+        { id: 'H-3', name: 'Panthers', color: '#047857', points: 115 }
+      ],
+      recentHighlights: []
+    };
+
+    function toggleMode() { mode = mode === 'annual' ? 'weekly' : 'annual'; render(); }
     function toggleFullscreen() {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
       else document.exitFullscreen().catch(() => {});
     }
 
+    function showPop(r, house) {
+      document.getElementById('pop-name').textContent = r.studentName || 'CHAMPION';
+      document.getElementById('pop-cat').textContent = (r.category || '') + (r.dimension ? ' · ' + r.dimension : '');
+      document.getElementById('pop-pts').textContent = '+' + (r.points || 0);
+      const hb = document.getElementById('pop-house');
+      hb.textContent = (house ? house.name : r.houseId) + ' HOUSE';
+      hb.style.background = (house && house.color) || '#B45309';
+      const el = document.getElementById('popup');
+      el.classList.add('show');
+      if (typeof confetti === 'function') confetti({ particleCount: 160, spread: 95, origin: { y: 0.5 }, colors: ['#D4AF37', '#FBE69A', '#FFFFFF'] });
+      setTimeout(() => el.classList.remove('show'), 5200);
+    }
+
     function render() {
       if (!lastPayload) return;
-      document.getElementById('tv-school').textContent = lastPayload.schoolName || 'AVAI Live Scoreboard';
-      document.getElementById('demo-badge').style.display = isDemo ? 'inline-block' : 'none';
-      document.getElementById('standings-title').textContent = viewMode === 'annual' ? 'Annual House Standings' : 'Weekly House Standings';
-      document.getElementById('updated-at').textContent = 'Updated ' + AVAI.formatDateTime(lastPayload.updatedAt);
-
-      const list = (viewMode === 'annual' ? lastPayload.annualStandings : lastPayload.weeklyStandings) || [];
-      const max = Math.max(1, ...list.map(h => Math.max(0, h.points)));
-      document.getElementById('standings-list').innerHTML = list.length ? list.map((h, i) =>
-        '<div class="stand-card" style="border-left-color:' + AVAI.esc(h.color) + ';">' +
-          '<div class="stand-rank">' + (i + 1) + '</div>' +
-          '<div class="stand-info">' +
-            '<div class="stand-name">' + AVAI.esc(h.name) + '</div>' +
-            '<div class="tv-bar"><div class="tv-bar-fill" style="width:' + Math.max(4, Math.round((Math.max(0, h.points) / max) * 100)) + '%;background:' + AVAI.esc(h.color) + ';"></div></div>' +
+      document.getElementById('tv-school').textContent = lastPayload.schoolName || 'AVAI LIVE ARENA';
+      document.getElementById('slide-title').textContent = mode === 'annual' ? '🏆 ANNUAL CHAMPIONSHIP STANDINGS' : '🔥 WEEKLY HOUSE RANKINGS';
+      const list = (mode === 'annual' ? lastPayload.annualStandings : lastPayload.weeklyStandings) || [];
+      const row = document.getElementById('banners-row');
+      row.innerHTML = list.slice(0, 6).map((h, i) => {
+        const rank = i + 1;
+        const crest = h.logoUrl
+          ? '<img src="' + AVAI.esc(h.logoUrl) + '" alt="' + AVAI.esc(h.name) + '">'
+          : AVAI.esc(String(h.name || 'H').charAt(0).toUpperCase());
+        return '<div class="bw rank-' + Math.min(4, rank) + '" style="animation-delay:' + (i * 0.14) + 's;">' +
+          (rank === 1 ? '<div class="crown">👑</div>' : '') +
+          '<div class="chains"><div class="chain"></div><div class="chain"></div></div>' +
+          '<div class="rod"></div>' +
+          '<div class="shield" style="background:linear-gradient(160deg,' + AVAI.esc(h.color) + ' 0%,#080A12 100%);">' +
+            '<div class="b-rank">#' + rank + '</div>' +
+            '<div class="b-name">' + AVAI.esc(h.name) + '</div>' +
+            '<div class="b-crest">' + crest + '</div>' +
+            '<div class="b-pts">' + Number(h.points || 0).toLocaleString('en-IN') + '</div>' +
+            '<div class="b-lbl">POINTS</div>' +
           '</div>' +
-          '<div class="stand-pts">' + h.points + '</div>' +
-        '</div>'
-      ).join('') : '<p style="opacity:0.7;">No houses configured yet.</p>';
-
-      const hl = lastPayload.recentHighlights || [];
-      document.getElementById('highlights-list').innerHTML = hl.length ? hl.map(r =>
-        '<div class="hl-item">' +
-          '<div><strong>' + AVAI.esc(r.studentName) + '</strong><div style="font-size:0.8rem;opacity:0.7;">' + AVAI.esc(r.department) + ' · ' + AVAI.esc(r.category) + '</div></div>' +
-          '<div style="color:var(--gold-light);font-weight:800;">+' + r.points + '</div>' +
-        '</div>'
-      ).join('') : '<p style="opacity:0.7;">No highlights recorded yet.</p>';
-
-      const dims = lastPayload.dimensionTotals || {};
-      const keys = Object.keys(dims);
-      const maxD = Math.max(1, ...keys.map(k => dims[k]));
-      document.getElementById('dim-list').innerHTML = keys.map(k =>
-        '<div style="margin-bottom:10px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;margin-bottom:3px;"><span>' + AVAI.esc(k) + '</span><span>' + dims[k] + '</span></div>' +
-          '<div class="tv-bar"><div class="tv-bar-fill" style="width:' + Math.max(3, Math.round((dims[k] / maxD) * 100)) + '%;background:linear-gradient(90deg,#38BDF8,#D4AF37);"></div></div>' +
-        '</div>'
-      ).join('');
+        '</div>';
+      }).join('');
+      const hl = (lastPayload.recentHighlights || [])[0];
+      document.getElementById('ticker').textContent =
+        (hl ? ('LATEST: ' + hl.studentName + ' (+' + hl.points + ' · ' + hl.category + ')  |  ') : '') +
+        'UPDATED ' + new Date(lastPayload.updatedAt || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+        '  |  AVAI';
     }
 
     async function poll() {
-      if (!AVAI.isConfigured()) {
-        isDemo = true;
-        lastPayload = DEMO_DATA;
-        render();
-        return;
-      }
       const res = await AVAI.call('getScoreboard');
       if (res && res.success) {
-        isDemo = false;
+        document.getElementById('live-txt').textContent = 'Live';
+        document.getElementById('live-dot').className = 'dot';
         lastPayload = res;
+        render();
+        const top = (res.recentHighlights || [])[0];
+        if (top && top.entryId && top.entryId !== lastHighlightId) {
+          if (lastHighlightId) {
+            const h = (res.annualStandings || []).find(x => x.id === top.houseId);
+            showPop(top, h);
+          }
+          lastHighlightId = top.entryId;
+        }
+      } else if (!lastPayload) {
+        document.getElementById('live-txt').textContent = 'Demo Preview';
+        document.getElementById('live-dot').className = 'dot demo';
+        lastPayload = DEMO;
         render();
       }
     }
 
-    poll();
-    const pollMs = (window.AVAI_CONFIG && window.AVAI_CONFIG.SCOREBOARD_POLL_MS) || 30000;
-    setInterval(poll, pollMs);
-    setInterval(toggleMode, 15000);
+    (async function init() {
+      const pub = await AVAI.loadPublicBootstrap();
+      if (pub && pub.school) {
+        if (pub.school.logoUrl) document.getElementById('tv-logo').src = pub.school.logoUrl;
+        if (pub.school.backgroundUrl && String(pub.school.backgroundMime || '').startsWith('video/')) {
+          const v = document.getElementById('bg-video');
+          v.src = pub.school.backgroundUrl;
+          v.style.display = 'block';
+        }
+      }
+      await poll();
+      setInterval(poll, 30000);
+      setInterval(toggleMode, 14000);
+    })();
   </script>
 </body>
 </html>
