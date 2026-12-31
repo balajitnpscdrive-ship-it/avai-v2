@@ -3,159 +3,298 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#071226">
-  <title>AVAI — Teacher Application</title>
+  <meta name="theme-color" content="#050914">
+  <title>AVAI — Teacher Arena</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
-    .house-btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .house-choice {
-      border: 2px solid transparent;
-      border-radius: 12px;
-      padding: 16px 12px;
-      color: #FFFFFF;
-      font-family: inherit;
-      font-size: 1rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
-      transition: transform 0.12s, box-shadow 0.15s;
+    :root {
+      --bg: #050914;
+      --card: rgba(13, 25, 48, 0.88);
+      --border: rgba(212, 175, 55, 0.34);
+      --gold: #D4AF37;
+      --gold-hi: #FBE69A;
+      --green: #10B981;
+      --red: #F43F5E;
+      --cyan: #38BDF8;
+      --text: #F8FAFC;
+      --muted: rgba(248, 250, 252, 0.62);
     }
-    .house-choice.selected { border-color: #071226; box-shadow: 0 0 0 3px var(--gold); transform: scale(1.01); }
-    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-    #reader { border-radius: 12px; overflow: hidden; border: 2px solid var(--gold); margin-bottom: 12px; display: none; }
-    .history-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-    .history-item:last-child { border-bottom: none; }
-    .pts-pos { color: var(--success); font-weight: 800; }
-    .pts-neg { color: var(--danger); font-weight: 800; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      min-height: 100vh; color: var(--text);
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(212,175,55,0.2), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 10% 90%, rgba(56,189,248,0.16), transparent 60%),
+        linear-gradient(160deg, #040814, #091833 55%, #050914);
+      overflow-x: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(5, 9, 20, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1.5px solid rgba(212,175,55,0.45);
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; object-fit: cover; }
+    .brand-title { font-family: 'Cinzel', serif; font-size: 0.98rem; font-weight: 900; color: #fff; line-height: 1.1; }
+    .brand-sub { font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-hi); }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.2); }
+    .pill-live { color: #34D399; border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.12); }
+    .pill-off { color: #FDA4AF; border-color: rgba(244,63,94,0.5); background: rgba(244,63,94,0.14); }
+    .pill-warn { color: #FDE68A; border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.18); cursor: pointer; }
+    .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 12px; border-radius: 10px; font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+
+    .wrap { max-width: 620px; margin: 0 auto; padding: 16px 14px 96px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; margin-bottom: 14px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .card-title { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-hi); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Live Score Strip */
+    .score-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+    .score-chip {
+      position: relative; background: rgba(4,8,20,0.72); border-radius: 14px; padding: 10px 8px; text-align: center;
+      border: 1px solid rgba(255,255,255,0.1); border-top: 3px solid var(--gold);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .score-chip.leader { box-shadow: 0 0 18px rgba(212,175,55,0.35); border-color: rgba(212,175,55,0.65); }
+    .chip-crown { position: absolute; top: -10px; right: -4px; font-size: 0.95rem; }
+    .chip-name { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .chip-pts { font-size: 1.55rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.15; }
+
+    /* Forms & Inputs */
+    label { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      background: rgba(4, 8, 20, 0.72); color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.16);
+      font-family: inherit; font-size: 0.95rem; margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.22); }
+    option { background: #0B1933; color: #fff; }
+
+    /* Buttons */
+    .btn-gold {
+      width: 100%; padding: 14px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #B89124, #FBE69A, #D4AF37);
+      color: #071226; font-family: inherit; font-size: 0.96rem; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(212,175,55,0.34);
+      transition: transform 0.12s;
+    }
+    .btn-gold:active { transform: scale(0.96); }
+    .btn-scan {
+      width: 100%; padding: 15px; border-radius: 16px; border: 2px dashed rgba(56,189,248,0.65);
+      background: rgba(56,189,248,0.12); color: #E0F2FE;
+      font-family: inherit; font-size: 0.95rem; font-weight: 800; letter-spacing: 0.08em;
+      cursor: pointer; margin-bottom: 12px; transition: all 0.2s;
+    }
+    .btn-scan:active { transform: scale(0.97); }
+    .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .mode-tab {
+      padding: 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05); color: var(--muted);
+      font-family: inherit; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; cursor: pointer; transition: all 0.2s;
+    }
+    .mode-tab.active {
+      background: linear-gradient(135deg, #B89124, #FBE69A); color: #071226; border-color: #FBE69A;
+      box-shadow: 0 0 18px rgba(212,175,55,0.35);
+    }
+
+    /* Gamified House Buttons */
+    .house-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .house-btn {
+      padding: 20px 10px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.22);
+      color: #fff; font-family: 'Cinzel', serif; font-size: 1.05rem; font-weight: 900;
+      letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+      transition: transform 0.14s, box-shadow 0.2s;
+    }
+    .house-btn:active { transform: scale(0.92); }
+    .house-btn.selected { border-color: #FBE69A; box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(212,175,55,0.45); transform: scale(1.02); }
+
+    /* Autocomplete */
+    .ac-wrap { position: relative; }
+    .ac-list {
+      position: absolute; top: calc(100% - 10px); left: 0; right: 0; z-index: 40;
+      background: #0A1730; border: 1.5px solid var(--gold); border-radius: 12px;
+      max-height: 220px; overflow-y: auto; display: none; box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+    }
+    .ac-item { padding: 11px 13px; border-bottom: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 0.9rem; }
+    .ac-item:hover { background: rgba(212,175,55,0.16); }
+
+    #reader { border-radius: 14px; overflow: hidden; border: 2px solid var(--gold); margin-bottom: 12px; display: none; }
+
+    /* Podium Leaderboard */
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 14px 0 16px; min-height: 120px; }
+    .pod-item { flex: 1; max-width: 100px; text-align: center; }
+    .pod-bar { border-radius: 12px 12px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: 1.3rem; transition: height 0.7s cubic-bezier(0.22,1,0.36,1); }
+    .pod-name { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; margin-top: 6px; letter-spacing: 0.06em; }
+    .pod-pts { font-size: 1.15rem; font-weight: 800; color: var(--gold-hi); }
+
+    /* Recent log cards */
+    .log-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 12px; border-radius: 14px; background: rgba(4,8,20,0.58);
+      border-left: 4px solid var(--green); margin-bottom: 8px;
+    }
+    .log-row.neg { border-left-color: var(--red); }
+
+    /* Cinematic Award Popup */
+    #award-pop {
+      position: fixed; left: 50%; top: 50%; z-index: 9999; pointer-events: none;
+      width: min(90vw, 400px); padding: 28px 24px; text-align: center; border-radius: 26px;
+      background: radial-gradient(ellipse at top, #211806 0%, #07060A 85%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 80px rgba(212,175,55,0.4), 0 24px 80px rgba(0,0,0,0.92);
+      transform: translate(-50%, -44%) scale(0.7); opacity: 0;
+      transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+    #award-pop.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .pop-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-hi); }
+    .pop-name { font-family: 'Cinzel', serif; font-size: 1.75rem; font-weight: 900; margin: 8px 0 4px; color: #fff; }
+    .pop-pts { font-size: 3.4rem; font-weight: 800; line-height: 1; color: var(--gold-hi); margin: 8px 0; text-shadow: 0 0 24px rgba(212,175,55,0.65); }
+    .pop-badge { display: inline-block; padding: 6px 18px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; }
+
+    /* Undo Snackbar */
+    #undo-bar {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 9998;
+      display: none; align-items: center; gap: 14px;
+      background: #0A1730; border: 1.5px solid var(--gold); border-radius: 999px;
+      padding: 10px 14px 10px 20px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.8);
+    }
+    #undo-bar button { background: var(--gold); color: #071226; border: none; padding: 6px 16px; border-radius: 999px; font-weight: 800; cursor: pointer; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="./index.html">
-        <img id="nav-logo" class="brand-mark" src="./icon.svg" alt="Logo">
-        <div>
-          <div class="brand-title" id="nav-school">AVAI</div>
-          <div class="brand-sub">Teacher Application</div>
-        </div>
-      </a>
-      <div class="topbar-actions">
-        <span id="net-badge" class="pill pill-gold">Online</span>
-        <span id="queue-badge" class="pill pill-warn" style="display:none; cursor:pointer;" onclick="syncNow()">0 Pending</span>
-        <button id="logout-btn" class="btn btn-outline-light btn-sm" style="display:none;" onclick="logout()">Sign Out</button>
+    <a class="brand" href="./index.html">
+      <img id="nav-logo" src="./icon.svg" alt="Logo">
+      <div>
+        <div class="brand-title" id="nav-school">AVAI</div>
+        <div class="brand-sub">Teacher Arena</div>
       </div>
+    </a>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="net-badge" class="pill pill-live">Live</span>
+      <span id="queue-badge" class="pill pill-warn" style="display:none;" onclick="syncNow()">0 Pending</span>
+      <button id="logout-btn" class="btn-ghost" style="display:none;" onclick="logout()">Exit</button>
     </div>
   </header>
 
-  <main class="container-narrow">
+  <main class="wrap">
     <!-- Login View -->
-    <section id="login-view" class="card" style="max-width:420px; margin:28px auto;">
-      <div class="card-title">Teacher / Staff Sign In</div>
-      <div class="field">
+    <section id="login-view" class="card" style="max-width:400px; margin:34px auto; text-align:center;">
+      <div style="font-size:2.4rem; margin-bottom:6px;">🎯</div>
+      <h1 style="font-family:'Cinzel',serif; font-size:1.55rem; color:var(--gold-hi); margin-bottom:4px;">Teacher Sign In</h1>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:18px;">Scan, recognise &amp; celebrate every student</p>
+      <div style="text-align:left;">
         <label for="login-user">User ID</label>
         <input id="login-user" type="text" autocomplete="username" placeholder="e.g. teacher01">
-      </div>
-      <div class="field">
         <label for="login-pass">Password</label>
         <input id="login-pass" type="password" autocomplete="current-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')login()">
       </div>
-      <button id="login-btn" class="btn btn-primary btn-block" onclick="login()">Sign In</button>
-      <p id="login-error" style="color:var(--danger); font-size:0.85rem; margin-top:10px; display:none;"></p>
+      <button id="login-btn" class="btn-gold" onclick="login()">Enter Arena</button>
+      <p id="login-error" style="color:var(--red); font-size:0.84rem; margin-top:10px; display:none;"></p>
     </section>
 
     <!-- App View -->
     <section id="app-view" style="display:none;">
-      <div class="card" style="padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <div style="font-weight:800; color:var(--navy);" id="teacher-name">—</div>
-          <div style="font-size:0.78rem; color:var(--text-muted);" id="teacher-dept">—</div>
+      <!-- Live House Strip -->
+      <div class="card" style="padding:14px;">
+        <div class="card-title">
+          <span id="teacher-meta">Live House Race</span>
+          <button class="btn-ghost" onclick="togglePodium()">Podium</button>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="toggleLeaderboard()">House Standings</button>
+        <div id="score-strip" class="score-strip"></div>
       </div>
 
-      <!-- Collapsible Live House Standings -->
-      <div id="lb-card" class="card" style="display:none;">
+      <!-- Expandable Podium Leaderboard -->
+      <div id="podium-card" class="card" style="display:none;">
         <div class="card-title">
-          <span>House Standings</span>
+          <span>🏆 House Podium</span>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="loadLeaderboard('weekly')">Weekly</button>
-            <button class="btn btn-outline btn-sm" onclick="loadLeaderboard('annually')">Annual</button>
+            <button class="btn-ghost" onclick="loadPodium('weekly')">Weekly</button>
+            <button class="btn-ghost" onclick="loadPodium('annually')">Annual</button>
           </div>
         </div>
-        <div id="lb-body">Loading...</div>
+        <div id="podium-body">Loading...</div>
       </div>
 
       <!-- Contribution Recorder -->
       <div class="card">
-        <div class="card-title">Record Student Contribution</div>
-
-        <div class="mode-switch">
-          <button id="mode-indiv" class="tab-btn active" onclick="setMode('individual')">Individual Student</button>
-          <button id="mode-team" class="tab-btn" onclick="setMode('team')">Team / House</button>
+        <div class="mode-tabs">
+          <button id="mode-indiv" class="mode-tab active" onclick="setMode('individual')">👤 Individual</button>
+          <button id="mode-team" class="mode-tab" onclick="setMode('team')">👥 Team / House</button>
         </div>
 
-        <div class="field">
-          <label for="category-select">Activity Category (6-Dimension Mapped)</label>
-          <select id="category-select" onchange="onCategoryChange()"></select>
-          <div id="cat-meta" style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;"></div>
-        </div>
+        <label for="category-select">🏅 Activity / Recognition Category</label>
+        <select id="category-select" onchange="onCatChange()"></select>
+        <div id="cat-dim" style="font-size:0.75rem; color:var(--cyan); margin:-6px 0 12px; font-weight:700;"></div>
 
-        <!-- Individual Student Selection -->
+        <!-- Individual Mode -->
         <div id="indiv-section">
-          <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button id="scan-btn" class="btn btn-navy btn-block" onclick="toggleScanner()">Scan Student QR</button>
-          </div>
+          <button id="scan-btn" class="btn-scan" onclick="toggleScanner()">📷 Tap to Scan Student QR</button>
           <div id="reader"></div>
-
-          <div class="field ac-wrap">
-            <label for="student-search">Or Search Student (ID or Name)</label>
-            <input id="student-search" type="text" autocomplete="off" placeholder="Type Student ID or Name...">
+          <div class="ac-wrap">
+            <label for="student-search">Or Search Student (ID / Name)</label>
+            <input id="student-search" type="text" autocomplete="off" placeholder="Type name or ID...">
             <div id="student-ac" class="ac-list"></div>
           </div>
-
-          <div id="selected-student-box" class="notice" style="display:none; background:#F0F6FF; border-color:#93C5FD; color:#0F2547;"></div>
+          <div id="selected-box" style="display:none; padding:12px; border-radius:12px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.4); font-size:0.86rem; margin-bottom:12px;"></div>
         </div>
 
-        <!-- Team Selection -->
+        <!-- Team Mode -->
         <div id="team-section" style="display:none;">
-          <div class="field">
-            <label>Select House</label>
-            <div id="house-buttons" class="house-btn-grid"></div>
-          </div>
-          <div class="field">
-            <label for="group-label">Event / Team Label (Optional)</label>
-            <input id="group-label" type="text" placeholder="e.g. Quiz Round 1 Winner">
-          </div>
+          <label>Select House</label>
+          <div id="house-grid" class="house-grid"></div>
+          <label for="group-label">Event / Team Label (Optional)</label>
+          <input id="group-label" type="text" placeholder="e.g. Science Quiz Winner">
         </div>
 
-        <div class="field">
-          <label for="remarks-input">Remarks / Recognition Note (Optional)</label>
-          <textarea id="remarks-input" rows="2" maxlength="300" placeholder="Why is this student/house being recognised?"></textarea>
-        </div>
+        <label for="remarks-input">💬 Recognition Note (Optional)</label>
+        <textarea id="remarks-input" rows="2" maxlength="300" placeholder="Why are you recognising this contribution?"></textarea>
 
-        <button id="submit-btn" class="btn btn-primary btn-block" onclick="queueSubmission()">Record Contribution</button>
+        <button class="btn-gold" onclick="queueSubmission()">⚡ Award Points</button>
       </div>
 
-      <!-- Recent Submissions -->
+      <!-- Recent Activity -->
       <div class="card">
         <div class="card-title">
-          <span>My Recent Submissions</span>
-          <button class="btn btn-outline btn-sm" onclick="loadRecent()">Refresh</button>
+          <span>📋 My Recent Awards</span>
+          <button class="btn-ghost" onclick="loadRecent()">Refresh</button>
         </div>
-        <div id="recent-list" style="color:var(--text-muted); font-size:0.88rem;">No recent entries loaded.</div>
+        <div id="recent-list" style="color:var(--muted); font-size:0.88rem;">No awards recorded yet.</div>
       </div>
     </section>
   </main>
 
-  <!-- 5-Second Undo Snackbar -->
-  <div id="undo-bar" class="undo-bar">
-    <span id="undo-text">Sending entry in 5s...</span>
-    <button class="btn btn-primary btn-sm" onclick="cancelPending()">Undo</button>
+  <!-- Cinematic Award Popup -->
+  <div id="award-pop">
+    <div class="pop-kicker" id="pop-status">🎉 Contribution Recognised</div>
+    <div class="pop-name" id="pop-name">STUDENT</div>
+    <div style="font-size:0.82rem; color:rgba(255,255,255,0.75);" id="pop-cat">Category</div>
+    <div class="pop-pts" id="pop-pts">+10</div>
+    <div class="pop-badge" id="pop-house">HOUSE</div>
+  </div>
+
+  <!-- 5s Undo Snackbar -->
+  <div id="undo-bar">
+    <span id="undo-text">Saving in 5s...</span>
+    <button onclick="cancelPending()">UNDO</button>
   </div>
 
   <script src="./config.js?v=3"></script>
@@ -164,395 +303,303 @@
     AVAI.registerSW();
 
     let state = {
-      user: null,
-      houses: [],
-      categories: [],
-      students: [],
-      mode: 'individual',
-      selectedStudent: null,
-      selectedHouseId: '',
-      scanner: null,
-      scanning: false,
-      pending: null,
-      pendingTimer: null,
-      lastHash: '',
-      lastTime: 0
+      user: null, houses: [], categories: [], students: [],
+      mode: 'individual', selectedStudent: null, selectedHouseId: '',
+      scanner: null, scanning: false, pending: null, timer: null,
+      lastHash: '', lastTime: 0
     };
 
     function playChime(ok) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain); gain.connect(ctx.destination);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
         const now = ctx.currentTime;
         if (ok) {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(523, now);
-          osc.frequency.setValueAtTime(659, now + 0.08);
-          osc.frequency.setValueAtTime(784, now + 0.16);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-          osc.start(now); osc.stop(now + 0.42);
+          o.type = 'sine';
+          o.frequency.setValueAtTime(523, now);
+          o.frequency.setValueAtTime(659, now + 0.08);
+          o.frequency.setValueAtTime(880, now + 0.16);
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+          o.start(now); o.stop(now + 0.46);
         } else {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
-          gain.gain.setValueAtTime(0.15, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.start(now); osc.stop(now + 0.28);
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(210, now);
+          o.frequency.linearRampToValueAtTime(90, now + 0.25);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          o.start(now); o.stop(now + 0.3);
         }
       } catch (e) {}
     }
 
-    function updateNetworkUI() {
-      const badge = document.getElementById('net-badge');
-      badge.textContent = navigator.onLine ? 'Online' : 'Offline';
-      badge.className = 'pill ' + (navigator.onLine ? 'pill-gold' : 'pill-danger');
+    function updateNet() {
+      const nb = document.getElementById('net-badge');
+      nb.textContent = navigator.onLine ? 'Live' : 'Offline';
+      nb.className = 'pill ' + (navigator.onLine ? 'pill-live' : 'pill-off');
       const q = AVAI.getQueue().length;
       const qb = document.getElementById('queue-badge');
-      qb.style.display = q > 0 ? 'inline-flex' : 'none';
+      qb.style.display = q ? 'inline-block' : 'none';
       qb.textContent = q + ' Pending';
     }
-
-    window.addEventListener('online', () => { updateNetworkUI(); syncNow(); });
-    window.addEventListener('offline', updateNetworkUI);
+    window.addEventListener('online', () => { updateNet(); syncNow(); });
+    window.addEventListener('offline', updateNet);
 
     async function syncNow() {
-      const res = await AVAI.flushQueue();
-      updateNetworkUI();
-      if (res.synced > 0) {
-        AVAI.toast('Synced ' + res.synced + ' offline entry(s).', 'success');
-        loadRecent();
-      }
+      const r = await AVAI.flushQueue();
+      updateNet();
+      if (r.synced > 0) { AVAI.toast('Synced ' + r.synced + ' offline award(s)!', 'success'); loadRecent(); loadStrip(); }
     }
 
     async function login() {
       const userId = document.getElementById('login-user').value.trim();
       const password = document.getElementById('login-pass').value;
-      const errEl = document.getElementById('login-error');
-      errEl.style.display = 'none';
-      if (!userId || !password) {
-        errEl.textContent = 'Enter both User ID and Password.';
-        errEl.style.display = 'block';
-        return;
-      }
+      const err = document.getElementById('login-error');
+      err.style.display = 'none';
+      if (!userId || !password) { err.textContent = 'Enter User ID & Password.'; err.style.display = 'block'; return; }
       const btn = document.getElementById('login-btn');
-      btn.disabled = true; btn.textContent = 'Signing in...';
+      btn.disabled = true; btn.textContent = 'Entering...';
       const res = await AVAI.call('login', { userId, password });
-      btn.disabled = false; btn.textContent = 'Sign In';
-      if (!res || !res.success) {
-        errEl.textContent = (res && res.error) || 'Sign in failed.';
-        errEl.style.display = 'block';
-        return;
-      }
-      if (res.user.role !== 'Teacher' && res.user.role !== 'Admin') {
-        errEl.textContent = 'Please use the Student Portal for student accounts.';
-        errEl.style.display = 'block';
-        return;
-      }
+      btn.disabled = false; btn.textContent = 'Enter Arena';
+      if (!res || !res.success) { err.textContent = (res && res.error) || 'Sign in failed.'; err.style.display = 'block'; return; }
+      if (res.user.role !== 'Teacher' && res.user.role !== 'Admin') { err.textContent = 'Use Student Portal for student login.'; err.style.display = 'block'; return; }
       AVAI.saveSession(res.token, res.user);
-      await bootTeacher();
+      await boot();
     }
 
     function logout() {
-      AVAI.call('logout');
-      AVAI.clearSession();
-      stopScanner();
+      AVAI.call('logout'); AVAI.clearSession(); stopScanner();
       document.getElementById('app-view').style.display = 'none';
       document.getElementById('login-view').style.display = 'block';
       document.getElementById('logout-btn').style.display = 'none';
     }
 
-    async function bootTeacher() {
-      const boot = await AVAI.call('getTeacherBootstrap');
-      if (!boot || !boot.success) {
-        AVAI.clearSession();
-        return;
-      }
-      state.user = boot.user;
-      state.houses = boot.houses || [];
-      state.categories = boot.categories || [];
-
-      if (boot.school) {
-        if (boot.school.name) document.getElementById('nav-school').textContent = boot.school.name;
-        if (boot.school.logoUrl) document.getElementById('nav-logo').src = boot.school.logoUrl;
-      }
-      document.getElementById('teacher-name').textContent = state.user.name;
-      document.getElementById('teacher-dept').textContent = state.user.role + ' · ' + (state.user.department || 'ALL');
+    async function boot() {
+      const b = await AVAI.call('getTeacherBootstrap');
+      if (!b || !b.success) { AVAI.clearSession(); return; }
+      state.user = b.user; state.houses = b.houses || []; state.categories = b.categories || [];
+      if (b.school && b.school.name) document.getElementById('nav-school').textContent = b.school.name;
+      if (b.school && b.school.logoUrl) document.getElementById('nav-logo').src = b.school.logoUrl;
+      document.getElementById('teacher-meta').textContent = '👋 ' + state.user.name + ' · Live Race';
       document.getElementById('login-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'block';
-      document.getElementById('logout-btn').style.display = 'inline-flex';
-
-      renderHouseButtons();
-      renderCategories();
-
-      const stuRes = await AVAI.call('getStudents', { department: state.user.department });
-      if (stuRes && stuRes.success) state.students = stuRes.students || [];
-
-      updateNetworkUI();
-      syncNow();
-      loadRecent();
+      document.getElementById('logout-btn').style.display = 'inline-block';
+      renderHouses(); renderCats();
+      const sRes = await AVAI.call('getStudents', { department: state.user.department });
+      if (sRes && sRes.success) state.students = sRes.students || [];
+      updateNet(); syncNow(); loadStrip(); loadRecent();
     }
 
-    function renderHouseButtons() {
-      const wrap = document.getElementById('house-buttons');
-      if (!state.houses.length) {
-        wrap.innerHTML = '<div class="notice">No houses configured yet. Ask School Admin to add houses.</div>';
+    async function loadStrip() {
+      const res = await AVAI.call('getLeaderboard', { period: 'annually' });
+      const strip = document.getElementById('score-strip');
+      if (!res || !res.success || !res.leaderboard.length) {
+        strip.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);">No houses configured yet.</div>';
         return;
       }
-      wrap.innerHTML = state.houses.map(h =>
-        '<button type="button" class="house-choice" style="background:' + AVAI.esc(h.color) + ';" data-hid="' + AVAI.esc(h.id) + '" onclick="selectHouse(\'' + AVAI.esc(h.id) + '\')">' + AVAI.esc(h.name) + '</button>'
+      strip.innerHTML = res.leaderboard.map((h, i) =>
+        '<div class="score-chip' + (i === 0 ? ' leader' : '') + '" style="border-top-color:' + AVAI.esc(h.color) + ';">' +
+          (i === 0 ? '<div class="chip-crown">👑</div>' : '') +
+          '<div class="chip-name">' + AVAI.esc(h.name) + '</div>' +
+          '<div class="chip-pts">' + h.points + '</div>' +
+        '</div>'
       ).join('');
     }
 
-    function selectHouse(id) {
+    function renderHouses() {
+      const grid = document.getElementById('house-grid');
+      grid.innerHTML = state.houses.map(h =>
+        '<button type="button" class="house-btn" style="background:linear-gradient(145deg,' + AVAI.esc(h.color) + ',#0A1020);" data-hid="' + AVAI.esc(h.id) + '" onclick="pickHouse(\'' + AVAI.esc(h.id) + '\')">' + AVAI.esc(h.name) + '</button>'
+      ).join('') || '<div style="color:var(--muted);font-size:0.85rem;">Add houses in Admin Console.</div>';
+    }
+    function pickHouse(id) {
       state.selectedHouseId = id;
-      document.querySelectorAll('.house-choice').forEach(b => b.classList.toggle('selected', b.dataset.hid === id));
+      document.querySelectorAll('.house-btn').forEach(b => b.classList.toggle('selected', b.dataset.hid === id));
     }
 
-    function setMode(mode) {
-      state.mode = mode;
-      document.getElementById('mode-indiv').classList.toggle('active', mode === 'individual');
-      document.getElementById('mode-team').classList.toggle('active', mode === 'team');
-      document.getElementById('indiv-section').style.display = mode === 'individual' ? 'block' : 'none';
-      document.getElementById('team-section').style.display = mode === 'team' ? 'block' : 'none';
-      if (mode !== 'individual') stopScanner();
-      renderCategories();
+    function setMode(m) {
+      state.mode = m;
+      document.getElementById('mode-indiv').classList.toggle('active', m === 'individual');
+      document.getElementById('mode-team').classList.toggle('active', m === 'team');
+      document.getElementById('indiv-section').style.display = m === 'individual' ? 'block' : 'none';
+      document.getElementById('team-section').style.display = m === 'team' ? 'block' : 'none';
+      if (m !== 'individual') stopScanner();
+      renderCats();
     }
 
-    function renderCategories() {
+    function renderCats() {
       const sel = document.getElementById('category-select');
-      const filtered = state.categories.filter(c => c.mode === state.mode);
-      if (!filtered.length) {
-        sel.innerHTML = '<option value="">No ' + AVAI.esc(state.mode) + ' categories configured</option>';
-        document.getElementById('cat-meta').textContent = '';
-        return;
-      }
-      sel.innerHTML = filtered.map(c =>
-        '<option value="' + AVAI.esc(c.id) + '">' + AVAI.esc(c.name) + ' (' + (c.defaultPoints > 0 ? '+' : '') + c.defaultPoints + ' pts)</option>'
-      ).join('');
-      onCategoryChange();
+      const list = state.categories.filter(c => c.mode === state.mode);
+      sel.innerHTML = list.length
+        ? list.map(c => '<option value="' + AVAI.esc(c.id) + '">' + AVAI.esc(c.name) + ' (' + (c.defaultPoints > 0 ? '+' : '') + c.defaultPoints + ' pts)</option>').join('')
+        : '<option value="">No ' + AVAI.esc(state.mode) + ' categories</option>';
+      onCatChange();
+    }
+    function onCatChange() {
+      const c = state.categories.find(x => x.id === document.getElementById('category-select').value);
+      document.getElementById('cat-dim').textContent = c ? ('✨ ' + c.dimension) : '';
     }
 
-    function onCategoryChange() {
-      const id = document.getElementById('category-select').value;
-      const cat = state.categories.find(c => c.id === id);
-      document.getElementById('cat-meta').textContent = cat ? ('Dimension: ' + cat.dimension) : '';
-    }
-
-    /* ── Autocomplete Search ── */
-    const searchInput = document.getElementById('student-search');
-    const acList = document.getElementById('student-ac');
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim().toLowerCase();
-      if (q.length < 2) { acList.style.display = 'none'; return; }
-      const matches = state.students.filter(s =>
-        s.name.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q)
-      ).slice(0, 12);
-      if (!matches.length) { acList.style.display = 'none'; return; }
-      acList.innerHTML = matches.map(s =>
-        '<div class="ac-item" data-sid="' + AVAI.esc(s.studentId) + '"><strong>' + AVAI.esc(s.name) + '</strong> <span style="color:var(--text-muted); font-size:0.8rem;">' + AVAI.esc(s.studentId) + ' · ' + AVAI.esc(s.department) + '</span></div>'
-      ).join('');
-      acList.querySelectorAll('.ac-item').forEach(el => {
+    // Autocomplete
+    const inp = document.getElementById('student-search'), ac = document.getElementById('student-ac');
+    inp.addEventListener('input', () => {
+      const q = inp.value.trim().toLowerCase();
+      if (q.length < 2) { ac.style.display = 'none'; return; }
+      const hits = state.students.filter(s => s.name.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q)).slice(0, 12);
+      if (!hits.length) { ac.style.display = 'none'; return; }
+      ac.innerHTML = hits.map(s => '<div class="ac-item" data-sid="' + AVAI.esc(s.studentId) + '"><strong>' + AVAI.esc(s.name) + '</strong> <span style="color:var(--muted);font-size:0.78rem;">' + AVAI.esc(s.studentId) + '</span></div>').join('');
+      ac.querySelectorAll('.ac-item').forEach(el => {
         el.onclick = () => {
           const found = state.students.find(x => x.studentId === el.dataset.sid);
           if (found) chooseStudent(found);
-          acList.style.display = 'none';
+          ac.style.display = 'none';
         };
       });
-      acList.style.display = 'block';
+      ac.style.display = 'block';
     });
-    document.addEventListener('click', (e) => {
-      if (e.target !== searchInput && !acList.contains(e.target)) acList.style.display = 'none';
-    });
+    document.addEventListener('click', e => { if (e.target !== inp && !ac.contains(e.target)) ac.style.display = 'none'; });
 
     function chooseStudent(s) {
       state.selectedStudent = s;
-      searchInput.value = s.name;
-      const house = state.houses.find(h => h.id === s.houseId);
-      const box = document.getElementById('selected-student-box');
+      inp.value = s.name;
+      const h = state.houses.find(x => x.id === s.houseId);
+      const box = document.getElementById('selected-box');
       box.style.display = 'block';
-      box.innerHTML = '<strong>' + AVAI.esc(s.name) + '</strong> · ID: <code>' + AVAI.esc(s.studentId) + '</code><br>' +
-        AVAI.esc(s.department) + (s.section ? ' (' + AVAI.esc(s.section) + ')' : '') +
-        ' · House: <strong>' + AVAI.esc(house ? house.name : s.houseId) + '</strong>';
+      box.innerHTML = '🎯 <strong>' + AVAI.esc(s.name) + '</strong> (' + AVAI.esc(s.studentId) + ') · ' + AVAI.esc(s.department) + ' · <strong style="color:var(--gold-hi);">' + AVAI.esc(h ? h.name : s.houseId) + '</strong>';
     }
 
-    /* ── QR Scanner ── */
     async function toggleScanner() {
       if (state.scanning) { await stopScanner(); return; }
       document.getElementById('reader').style.display = 'block';
-      document.getElementById('scan-btn').textContent = 'Stop Scanner';
+      document.getElementById('scan-btn').textContent = '⏹ Stop Scanner';
       state.scanner = new Html5Qrcode('reader');
       try {
-        await state.scanner.start(
-          { facingMode: 'environment' },
-          { fps: 12, qrbox: 220 },
-          (decoded) => {
-            const id = String(decoded || '').split('|')[0].trim().toLowerCase();
-            const stu = state.students.find(s => s.studentId.toLowerCase() === id || s.name.toLowerCase() === id);
-            if (stu) {
-              chooseStudent(stu);
-              playChime(true);
-              AVAI.toast('Student identified: ' + stu.name, 'success');
-            } else {
-              playChime(false);
-              AVAI.toast('QR not matched to any active student.', 'error');
-            }
-            stopScanner();
-          }
-        );
+        await state.scanner.start({ facingMode: 'environment' }, { fps: 12, qrbox: 220 }, txt => {
+          const id = String(txt || '').split('|')[0].trim().toLowerCase();
+          const stu = state.students.find(s => s.studentId.toLowerCase() === id || s.name.toLowerCase() === id);
+          if (stu) { chooseStudent(stu); playChime(true); }
+          else { playChime(false); AVAI.toast('QR not matched.', 'error'); }
+          stopScanner();
+        });
         state.scanning = true;
-      } catch (e) {
-        document.getElementById('reader').style.display = 'none';
-        document.getElementById('scan-btn').textContent = 'Scan Student QR';
-        AVAI.toast('Camera unavailable. Use search instead.', 'error');
-      }
+      } catch (e) { stopScanner(); AVAI.toast('Camera unavailable.', 'error'); }
     }
-
     async function stopScanner() {
-      if (state.scanner) {
-        try { await state.scanner.stop(); } catch (e) {}
-        state.scanner = null;
-      }
+      if (state.scanner) { try { await state.scanner.stop(); } catch (e) {} state.scanner = null; }
       state.scanning = false;
       document.getElementById('reader').style.display = 'none';
-      document.getElementById('scan-btn').textContent = 'Scan Student QR';
+      document.getElementById('scan-btn').textContent = '📷 Tap to Scan Student QR';
     }
 
-    /* ── Submission with Duplicate Guard + 5s Undo ── */
+    let popTimer = null;
+    function showPop(name, cat, pts, houseName, houseColor) {
+      const ok = pts >= 0;
+      document.getElementById('pop-status').textContent = ok ? '🎉 POINT AWARDED!' : '⚠️ DEDUCTION';
+      document.getElementById('pop-status').style.color = ok ? '#FBE69A' : '#FDA4AF';
+      document.getElementById('pop-name').textContent = name;
+      document.getElementById('pop-cat').textContent = cat;
+      document.getElementById('pop-pts').textContent = (pts > 0 ? '+' : '') + pts;
+      document.getElementById('pop-pts').style.color = ok ? '#FBE69A' : '#FDA4AF';
+      const hb = document.getElementById('pop-house');
+      hb.textContent = houseName; hb.style.background = houseColor || '#1D4ED8';
+      const el = document.getElementById('award-pop');
+      el.classList.add('show');
+      if (ok && typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.55 }, colors: ['#D4AF37', '#FBE69A', '#FFFFFF', houseColor || '#38BDF8'] });
+      }
+      clearTimeout(popTimer);
+      popTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
     function queueSubmission() {
-      const catId = document.getElementById('category-select').value;
-      const cat = state.categories.find(c => c.id === catId);
-      if (!cat) { AVAI.toast('Select a valid category.', 'error'); return; }
-
+      const cat = state.categories.find(c => c.id === document.getElementById('category-select').value);
+      if (!cat) { AVAI.toast('Select a category.', 'error'); return; }
       const remarks = document.getElementById('remarks-input').value.trim();
-      let payload;
-
+      let payload, dispName, hId;
       if (state.mode === 'individual') {
-        if (!state.selectedStudent) { AVAI.toast('Scan or select a student first.', 'error'); return; }
-        payload = {
-          categoryId: cat.id,
-          houseId: state.selectedStudent.houseId,
-          studentId: state.selectedStudent.studentId,
-          department: state.selectedStudent.department,
-          remarks: remarks
-        };
+        if (!state.selectedStudent) { AVAI.toast('Scan or pick a student.', 'error'); return; }
+        payload = { categoryId: cat.id, houseId: state.selectedStudent.houseId, studentId: state.selectedStudent.studentId, department: state.selectedStudent.department, remarks };
+        dispName = state.selectedStudent.name; hId = state.selectedStudent.houseId;
       } else {
-        if (!state.selectedHouseId) { AVAI.toast('Select a house first.', 'error'); return; }
-        payload = {
-          categoryId: cat.id,
-          houseId: state.selectedHouseId,
-          department: state.user.department || '',
-          groupLabel: document.getElementById('group-label').value.trim(),
-          remarks: remarks
-        };
+        if (!state.selectedHouseId) { AVAI.toast('Select a house.', 'error'); return; }
+        const gl = document.getElementById('group-label').value.trim();
+        payload = { categoryId: cat.id, houseId: state.selectedHouseId, department: state.user.department || '', groupLabel: gl, remarks };
+        dispName = gl || 'TEAM AWARD'; hId = state.selectedHouseId;
       }
+      const hash = JSON.stringify(payload), now = Date.now();
+      if (hash === state.lastHash && now - state.lastTime < 4000) { AVAI.toast('Duplicate blocked.', 'error'); return; }
+      state.lastHash = hash; state.lastTime = now;
 
-      // 4-second duplicate-submit protection
-      const hash = JSON.stringify(payload);
-      const now = Date.now();
-      if (hash === state.lastHash && now - state.lastTime < 4000) {
-        AVAI.toast('Duplicate submission blocked.', 'error');
-        return;
-      }
-      state.lastHash = hash;
-      state.lastTime = now;
-
-      if (state.pending) { clearTimeout(state.pendingTimer); commitPending(); }
-      state.pending = payload;
-      document.getElementById('undo-text').textContent = 'Saving "' + cat.name + '" in 5s...';
-      document.getElementById('undo-bar').style.display = 'flex';
+      const house = state.houses.find(h => h.id === hId) || { name: hId, color: '#1D4ED8' };
       playChime(cat.defaultPoints >= 0);
+      showPop(dispName, cat.name, cat.defaultPoints, house.name, house.color);
 
+      if (state.pending) { clearTimeout(state.timer); commitPending(); }
+      state.pending = payload;
+      document.getElementById('undo-text').textContent = 'Sending "' + cat.name + '"...';
+      document.getElementById('undo-bar').style.display = 'flex';
       document.getElementById('remarks-input').value = '';
-      state.pendingTimer = setTimeout(commitPending, 5000);
+      state.timer = setTimeout(commitPending, 5000);
     }
 
     function cancelPending() {
-      if (state.pendingTimer) clearTimeout(state.pendingTimer);
+      if (state.timer) clearTimeout(state.timer);
       state.pending = null;
-      state.pendingTimer = null;
       document.getElementById('undo-bar').style.display = 'none';
-      AVAI.toast('Entry cancelled.');
+      document.getElementById('award-pop').classList.remove('show');
+      AVAI.toast('Award cancelled.');
     }
 
     async function commitPending() {
       if (!state.pending) return;
-      const p = state.pending;
-      state.pending = null;
+      const p = state.pending; state.pending = null;
       document.getElementById('undo-bar').style.display = 'none';
-
-      if (!navigator.onLine) {
-        AVAI.enqueue(p);
-        updateNetworkUI();
-        AVAI.toast('Saved offline. Will sync automatically.', 'info');
-        return;
-      }
-
+      if (!navigator.onLine) { AVAI.enqueue(p); updateNet(); AVAI.toast('Saved offline.'); return; }
       const res = await AVAI.call('submitPoint', { data: p });
-      if (res && res.success) {
-        AVAI.toast('Recorded: ' + (res.entry.points > 0 ? '+' : '') + res.entry.points + ' pts', 'success');
-        loadRecent();
-      } else if (res && res.offline) {
-        AVAI.enqueue(p);
-        updateNetworkUI();
-        AVAI.toast('Queued offline due to weak signal.', 'info');
-      } else {
-        AVAI.toast((res && res.error) || 'Failed to record entry.', 'error');
-      }
+      if (res && res.success) { loadStrip(); loadRecent(); }
+      else if (res && res.offline) { AVAI.enqueue(p); updateNet(); }
+      else AVAI.toast((res && res.error) || 'Submit failed.', 'error');
     }
 
     async function loadRecent() {
       const box = document.getElementById('recent-list');
-      const res = await AVAI.call('getRecentEntries', { limit: 15 });
-      if (!res || !res.success || !res.entries.length) {
-        box.textContent = 'No submissions recorded yet.';
-        return;
-      }
+      const res = await AVAI.call('getRecentEntries', { limit: 12 });
+      if (!res || !res.success || !res.entries.length) { box.textContent = 'No awards yet.'; return; }
       box.innerHTML = res.entries.map(e =>
-        '<div class="history-item">' +
-          '<div><strong>' + AVAI.esc(e.studentName) + '</strong><br>' +
-          '<span style="font-size:0.78rem; color:var(--text-muted);">' + AVAI.esc(e.category) + ' · ' + AVAI.esc(e.dimension) + ' · ' + AVAI.esc(AVAI.formatDateTime(e.timestamp)) + '</span>' +
-          (e.remarks ? '<div style="font-size:0.78rem; font-style:italic; color:var(--text-muted);">"' + AVAI.esc(e.remarks) + '"</div>' : '') +
-          '</div>' +
-          '<div class="' + (e.points >= 0 ? 'pts-pos' : 'pts-neg') + '">' + (e.points > 0 ? '+' : '') + e.points + '</div>' +
+        '<div class="log-row' + (e.points < 0 ? ' neg' : '') + '">' +
+          '<div><strong>' + AVAI.esc(e.studentName) + '</strong><div style="font-size:0.76rem;color:var(--muted);">' + AVAI.esc(e.category) + ' · ' + AVAI.esc(AVAI.formatDateTime(e.timestamp)) + '</div>' +
+          (e.remarks ? '<div style="font-size:0.76rem;font-style:italic;color:var(--muted);">"' + AVAI.esc(e.remarks) + '"</div>' : '') + '</div>' +
+          '<div style="font-size:1.3rem;font-weight:800;color:' + (e.points >= 0 ? '#34D399' : '#FDA4AF') + ';">' + (e.points > 0 ? '+' : '') + e.points + '</div>' +
         '</div>'
       ).join('');
     }
 
-    function toggleLeaderboard() {
-      const card = document.getElementById('lb-card');
-      const show = card.style.display === 'none';
-      card.style.display = show ? 'block' : 'none';
-      if (show) loadLeaderboard('weekly');
+    function togglePodium() {
+      const el = document.getElementById('podium-card');
+      const show = el.style.display === 'none';
+      el.style.display = show ? 'block' : 'none';
+      if (show) loadPodium('weekly');
     }
-
-    async function loadLeaderboard(period) {
-      const body = document.getElementById('lb-body');
-      body.textContent = 'Loading...';
+    async function loadPodium(period) {
+      const body = document.getElementById('podium-body');
       const res = await AVAI.call('getLeaderboard', { period });
-      if (!res || !res.success) { body.textContent = 'Could not load standings.'; return; }
-      const max = Math.max(1, ...res.leaderboard.map(h => h.points));
-      body.innerHTML = res.leaderboard.map((h, i) =>
-        '<div style="margin-bottom:10px;">' +
-          '<div style="display:flex; justify-content:space-between; font-size:0.88rem; font-weight:700; margin-bottom:4px;">' +
-            '<span>#' + (i + 1) + ' ' + AVAI.esc(h.name) + '</span>' +
-            '<span>' + h.points + ' pts</span>' +
-          '</div>' +
-          '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(0, Math.round((h.points / max) * 100)) + '%; background:' + AVAI.esc(h.color) + ';"></div></div>' +
-        '</div>'
-      ).join('');
+      if (!res || !res.success || !res.leaderboard.length) { body.textContent = 'No data.'; return; }
+      const lb = res.leaderboard, max = Math.max(1, ...lb.map(h => Math.max(0, h.points)));
+      const medals = ['🥇', '🥈', '🥉'];
+      const order = lb.length >= 3 ? [1, 0, 2] : lb.map((_, i) => i);
+      body.innerHTML = '<div class="podium">' + order.filter(i => lb[i]).map(i => {
+        const h = lb[i], ht = Math.max(48, Math.round((Math.max(0, h.points) / max) * 120));
+        return '<div class="pod-item"><div class="pod-bar" style="height:' + ht + 'px;background:' + AVAI.esc(h.color) + ';">' + (medals[i] || '#' + (i + 1)) + '</div><div class="pod-name">' + AVAI.esc(h.name) + '</div><div class="pod-pts">' + h.points + '</div></div>';
+      }).join('') + '</div>';
     }
 
     (async function init() {
-      updateNetworkUI();
+      updateNet();
       const pub = await AVAI.loadPublicBootstrap();
-      if (pub && pub.school) {
-        if (pub.school.name) document.getElementById('nav-school').textContent = pub.school.name;
-        if (pub.school.logoUrl) document.getElementById('nav-logo').src = pub.school.logoUrl;
-      }
-      if (AVAI.getToken() && AVAI.getUser()) await bootTeacher();
+      if (pub && pub.school && pub.school.name) document.getElementById('nav-school').textContent = pub.school.name;
+      if (pub && pub.school && pub.school.logoUrl) document.getElementById('nav-logo').src = pub.school.logoUrl;
+      if (AVAI.getToken() && AVAI.getUser()) await boot();
     })();
   </script>
 </body>
